@@ -8,10 +8,26 @@ function isTodo(value: unknown): value is Todo {
   const todo = value as Record<string, unknown>
   return (
     typeof todo.id === 'string' &&
+    todo.id.trim().length > 0 &&
     typeof todo.title === 'string' &&
     typeof todo.completed === 'boolean' &&
     typeof todo.createdAt === 'string'
   )
+}
+
+export function sanitizeTodos(values: unknown): Todo[] {
+  if (!Array.isArray(values)) return []
+
+  const seenIds = new Set<string>()
+  const todos: Todo[] = []
+
+  for (const value of values) {
+    if (!isTodo(value) || seenIds.has(value.id)) continue
+    seenIds.add(value.id)
+    todos.push(value)
+  }
+
+  return todos
 }
 
 function readTodos(): Todo[] {
@@ -19,7 +35,7 @@ function readTodos(): Todo[] {
     const stored = window.localStorage.getItem(STORAGE_KEY)
     if (!stored) return []
     const parsed: unknown = JSON.parse(stored)
-    return Array.isArray(parsed) ? parsed.filter(isTodo) : []
+    return sanitizeTodos(parsed)
   } catch {
     return []
   }
